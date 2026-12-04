@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="MoverOidHash" Id="{c4daeef9-b791-426b-be67-9a01496b4643}" SpecialFunc="None">
+    <Declaration><![CDATA[// Home slot of a mover OTCID in the hash table, 0..MoverHashParams.HASH_SIZE-1.
+// Not unique on its own: use MoverOidIndex for a collision-free index.
+FUNCTION MoverOidHash : UINT
+VAR_INPUT
+	Oid	: Tc3_XTS_Utility.OTCID;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Fibonacci hash: keep the low 32 bits of Oid * HASH_MULT, return the top HASH_BITS of them.
+MoverOidHash := ULINT_TO_UINT(SHR((TO_ULINT(Oid) * MoverHashParams.HASH_MULT) AND 16#FFFFFFFF,
+								  32 - MoverHashParams.HASH_BITS));
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

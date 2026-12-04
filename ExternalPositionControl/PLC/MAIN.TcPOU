@@ -1,0 +1,134 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="MAIN" Id="{653f3173-4277-4985-a552-c1523f11da31}" SpecialFunc="None">
+    <Declaration><![CDATA[PROGRAM MAIN
+VAR
+	State : UDINT;
+
+	//Xts Environment Variable
+	XtsEnvironment : FB_TcIoXtsEnvironment;
+
+	//External Position and Force Funciton blocks
+	ExternalEncoder : ExternalEncoderCalc;
+	ExternalForce	: ExternalForceCalc;
+
+	// Mover OTCID -> unique index lookup (built in state 1, see MoverOidIndex)
+	MoverOidTable : ARRAY [0..MoverHashParams.HASH_SIZE - 1] OF Tc3_XTS_Utility.OTCID;
+	MoverCount	  : UDINT;
+	MoverNumber	  : UDINT;
+	TableError	  : BOOL;
+
+	// Testing
+	CaGroup		  : AXES_GROUP_REF;
+	MoverAxis	  : AXIS_REF;
+	fbPower		  : MC_Power;
+	fbAddGroup	  : MC_AddAxisToGroup;
+	fbEnableGroup : MC_GroupEnable;
+	moveAbs		  : MC_MoveAbsoluteCA;
+	setTrack	  : MC_ActivateTrack;
+	MoverPosition : ST_PositionInfo;
+	readTrack	  : MC_ReadTrackPositions;
+	
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[CASE State OF
+	0:
+		XtsEnvironment.Init(TRUE);
+		IF XtsEnvironment.P_IsInitialized THEN
+			NextMinorStep(State);
+		END_IF
+
+	1:
+		// Build the mover OTCID hash table once, before any external interface is enabled
+		IF XtsEnvironment.XpuTcIo(1).GetMoverOids() THEN
+			MoverCount := XtsEnvironment.XpuTcIo(1).GetMoverCount();
+			MEMSET(ADR(MoverOidTable), 0, SIZEOF(MoverOidTable));
+			TableError := MoverCount > MoverHashParams.MAX_MOVERS;
+			FOR MoverNumber := 1 TO MoverCount DO
+				IF TableError THEN
+					EXIT;
+				END_IF
+
+				TableError := MoverOidIndex(Oid := XtsEnvironment.XpuTcIo(1).P_MoverOids[MoverNumber], Insert := TRUE, Table := MoverOidTable) < 0;
+			END_FOR
+
+			IF TableError THEN
+				ErrorStep(State);
+			ELSE
+				NextStep(State);
+			END_IF
+		END_IF
+
+	10:
+	20:
+		fbPower.Enable			:= TRUE;
+		fbPower.Enable_Positive := TRUE;
+		fbPower.Enable_Negative := TRUE;
+		IF fbPower.Status THEN
+			NextMinorStep(State);
+		END_IF
+
+	21:
+		fbAddGroup(AxesGroup	:= CaGroup,
+				   Axis			:= MoverAxis,
+				   Execute		:= TRUE,
+				   IdentInGroup := UDINT_TO_IDENTINGROUP(1));
+
+		IF fbAddGroup.Error THEN
+			ErrorStep(State);
+		ELSIF fbAddGroup.Done THEN
+			fbAddGroup(AxesGroup := CaGroup, Axis := MoverAxis, Execute := FALSE);
+			NextMinorStep(State);
+		END_IF
+
+	22:
+		fbEnableGroup(AxesGroup := CaGroup, Execute := TRUE);
+		IF fbEnableGroup.Error THEN
+			ErrorStep(State);
+		ELSIF fbEnableGroup.Done THEN
+			fbEnableGroup(AxesGroup := CaGroup, Execute := FALSE);
+			NextStep(State);
+		END_IF
+
+	32:
+		fbPower.Enable			:= FALSE;
+		fbPower.Enable_Positive := FALSE;
+		fbPower.Enable_Negative := FALSE;
+		IF NOT fbPower.Status THEN
+			SetStep(State, 30);
+		END_IF
+
+	//Enable External Encoder
+	100:
+		XtsEnvironment.ParameterSet(1).Encoder.SetExternalPositionInterface(ExternalEncoder);
+
+	101:
+		XtsEnvironment.ParameterSet(1).Encoder.SetExternalPositionInterface(0);
+		SetStep(State, 10);
+
+	//Enable External Force  
+	200:
+		XtsEnvironment.ParameterSet(1).FeedForward.SetExternalForceInterface(ExternalForce);
+
+	201:
+		XtsEnvironment.ParameterSet(1).FeedForward.SetExternalForceInterface(0);
+		SetStep(State, 10);
+END_CASE
+
+IF XtsEnvironment.P_IsInitialized THEN
+	MoverPosition := XtsEnvironment.XpuTcIo(1).MoverTcIo(1).GetPositionInfo();
+END_IF
+
+readTrack(Axis := MoverAxis, Enable := XtsEnvironment.P_IsInitialized);
+setTrack(Axis := MoverAxis, TrackId := 0);
+moveAbs.Velocity	 := 1_000;
+moveAbs.Acceleration := 10_000;
+moveAbs.Deceleration := 10_000;
+moveAbs.Jerk		 := 200_000;
+moveAbs.Acceleration := 10_000;
+moveAbs(Axis := MoverAxis);
+fbPower(Axis := MoverAxis);
+MoverAxis.ReadStatus();]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

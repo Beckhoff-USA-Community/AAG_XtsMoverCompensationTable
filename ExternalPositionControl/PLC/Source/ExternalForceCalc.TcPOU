@@ -1,0 +1,27 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="ExternalForceCalc" Id="{3a3d9281-6d84-47bd-9145-9d75d85c2638}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK ExternalForceCalc IMPLEMENTS I_XtsExternalForce
+VAR
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="ExternalForceCalculation" Id="{b197fb75-5ebd-4e2c-9d78-52788a660a40}">
+      <Declaration><![CDATA[METHOD ExternalForceCalculation : Tc3_XTS_Utility.HRESULT
+VAR_INPUT
+	nMover			 : Tc3_XTS_Utility.OTCID;
+	fActForce		 : LREAL;
+	nActPart		 : Tc3_XTS_Utility.OTCID;
+	fActPartPosition : LREAL;
+	stActPointValues : REFERENCE TO Tc3_XTS_Utility.SVAJ;
+	stSetPointValues : REFERENCE TO Tc3_XTS_Utility.SVAJ;
+	pExternalForce	 : POINTER TO LREAL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>
