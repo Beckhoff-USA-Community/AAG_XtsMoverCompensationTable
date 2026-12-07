@@ -29,15 +29,6 @@
     <Compile Include="Source\ExternalForceCalc.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="Source\Hash Tables\MoverHashParams.TcGVL">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="Source\Hash Tables\MoverOidHash.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="Source\Hash Tables\MoverOidIndex.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
     <Compile Include="Source\State Management\ErrorStep.TcPOU">
       <SubType>Code</SubType>
     </Compile>
@@ -53,7 +44,6 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="Source" />
-    <Folder Include="Source\Hash Tables" />
     <Folder Include="Source\State Management" />
   </ItemGroup>
   <ItemGroup>

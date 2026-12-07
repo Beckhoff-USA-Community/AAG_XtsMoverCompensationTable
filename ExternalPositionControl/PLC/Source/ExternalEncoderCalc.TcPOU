@@ -3,10 +3,8 @@
   <POU Name="ExternalEncoderCalc" Id="{39c03c41-8daf-4580-b671-026ea53d0016}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK ExternalEncoderCalc IMPLEMENTS I_XtsExternalPosition
 VAR
-	_Shift : LREAL := 0.0;
-	
-END_VAR
-]]></Declaration>
+	_Shift : LREAL := 5.0;
+END_VAR]]></Declaration>
     <Implementation>
       <ST><![CDATA[]]></ST>
     </Implementation>
@@ -16,7 +14,7 @@ VAR_INPUT
 	nMover			  : Tc3_XTS_Utility.OTCID;
 	nActPart		  : Tc3_XTS_Utility.OTCID;
 	fActPartPosition  : LREAL;
-	pExternalPosition : POINTER TO LREAL;	
+	pExternalPosition : POINTER TO LREAL;
 END_VAR]]></Declaration>
       <Implementation>
         <ST><![CDATA[pExternalPosition^ := fActPartPosition + _Shift;
