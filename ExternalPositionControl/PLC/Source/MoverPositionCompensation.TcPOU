@@ -1,16 +1,19 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1">
-  <POU Name="ExternalEncoderCalc" Id="{39c03c41-8daf-4580-b671-026ea53d0016}" SpecialFunc="None">
-    <Declaration><![CDATA[FUNCTION_BLOCK ExternalEncoderCalc
+  <POU Name="MoverPositionCompensation" Id="{39c03c41-8daf-4580-b671-026ea53d0016}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK MoverPositionCompensation
 VAR_GENERIC CONSTANT
 	MoverCount : UDINT := 2;
 END_VAR IMPLEMENTS I_XtsExternalPosition
 VAR
-	_FirstMoverOtcid	 : OTCID;
+	_FirstMoverOtcid : OTCID;
+	idx				 : OTCID;
+	InvalidId		 : BOOL;
+	_Initialized	 : BOOL;
+END_VAR
+
+VAR PERSISTENT
 	_PositionCorrections : ARRAY[1..MoverCount] OF LREAL; //This is your offset calibration data. Make this persistent, save to a file, whatever method preferred.
-	idx					 : OTCID;
-	InvalidId			 : BOOL;
-	_Initialized		 : BOOL;
 END_VAR]]></Declaration>
     <Implementation>
       <ST><![CDATA[]]></ST>

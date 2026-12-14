@@ -23,10 +23,7 @@
     <Compile Include="PlcTask.TcTTO">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="Source\ExternalEncoderCalc.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="Source\ExternalForceCalc.TcPOU">
+    <Compile Include="Source\MoverPositionCompensation.TcPOU">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="Source\State Management\ErrorStep.TcPOU">

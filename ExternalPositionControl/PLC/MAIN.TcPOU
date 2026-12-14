@@ -9,8 +9,7 @@ VAR
 	XtsEnvironment : FB_TcIoXtsEnvironment;
 
 	//External Position and Force Funciton blocks
-	ExternalEncoder : ExternalEncoderCalc<5>;
-	ExternalForce	: ExternalForceCalc;
+	PositionCompensation : MoverPositionCompensation<5>;
 
 	
 	// Testing
@@ -24,7 +23,6 @@ VAR
 	MoverPosition : ST_PositionInfo;
 	readTrack	  : MC_ReadTrackPositions;
 
-
 END_VAR]]></Declaration>
     <Implementation>
       <ST><![CDATA[CASE State OF
@@ -35,7 +33,7 @@ END_VAR]]></Declaration>
 		END_IF
 
 	1:
-		IF ExternalEncoder.Initialize(XtsEnvironment.XpuTcIo(1)) THEN
+		IF PositionCompensation.Initialize(XtsEnvironment.XpuTcIo(1)) THEN
 			NextStep(State);
 		END_IF
 
@@ -79,19 +77,12 @@ END_VAR]]></Declaration>
 
 	//Enable External Encoder
 	100:
-		XtsEnvironment.ParameterSet(1).Encoder.SetExternalPositionInterface(ExternalEncoder);
+		XtsEnvironment.ParameterSet(1).Encoder.SetExternalPositionInterface(PositionCompensation);
 
 	101:
 		XtsEnvironment.ParameterSet(1).Encoder.SetExternalPositionInterface(0);
 		SetStep(State, 10);
 
-	//Enable External Force
-	200:
-		XtsEnvironment.ParameterSet(1).FeedForward.SetExternalForceInterface(ExternalForce);
-
-	201:
-		XtsEnvironment.ParameterSet(1).FeedForward.SetExternalForceInterface(0);
-		SetStep(State, 10);
 END_CASE
 
 IF XtsEnvironment.P_IsInitialized THEN
