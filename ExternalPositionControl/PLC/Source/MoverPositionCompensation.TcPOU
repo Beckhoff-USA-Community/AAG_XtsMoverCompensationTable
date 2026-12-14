@@ -1,0 +1,155 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="ExternalEncoderCalc" Id="{39c03c41-8daf-4580-b671-026ea53d0016}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK ExternalEncoderCalc
+VAR_GENERIC CONSTANT
+	MoverCount : UDINT := 2;
+END_VAR IMPLEMENTS I_XtsExternalPosition
+VAR
+	_FirstMoverOtcid	 : OTCID;
+	_PositionCorrections : ARRAY[1..MoverCount] OF LREAL; //This is your offset calibration data. Make this persistent, save to a file, whatever method preferred.
+	idx					 : OTCID;
+	InvalidId			 : BOOL;
+	_Initialized		 : BOOL;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Folder Name="I_Initializable" Id="{fbc18f6b-e06d-4a78-8ad6-e26d936aff4d}" />
+    <Folder Name="Internal" Id="{97ec870b-4b94-4441-bb60-9536826cca1e}" />
+    <Folder Name="Methods" Id="{ede9e4f1-153c-4548-b3e6-27154a360f94}" />
+    <Folder Name="Properties" Id="{526f0bdc-2137-4cc1-b343-83914c43f53a}" />
+    <Method Name="ExternalPositionCalculation" Id="{690443cc-465d-4c1d-a452-6010d0499cf2}">
+      <Declaration><![CDATA[METHOD ExternalPositionCalculation : Tc3_XTS_Utility.HRESULT
+VAR_INPUT
+	nMover			  : Tc3_XTS_Utility.OTCID;
+	nActPart		  : Tc3_XTS_Utility.OTCID;
+	fActPartPosition  : LREAL;
+	pExternalPosition : POINTER TO LREAL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[//Mover 1 has the highest OTCID (_FirstMoverOtcid); each following mover is 16#10 below it.
+//Guard against unsigned underflow and ids that are not on the 16#10 grid.
+IF nMover > _FirstMoverOtcid OR ((_FirstMoverOtcid - nMover) MOD 16#10) <> 0 THEN
+	RETURN;
+END_IF
+
+idx := ((_FirstMoverOtcid - nMover) / 16#10) + 1;
+IF NOT ValidateIndex(idx) THEN
+	RETURN;
+END_IF
+
+pExternalPosition^ := fActPartPosition + _PositionCorrections[idx];]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="FirstMoverOtcid" Id="{3bdc8611-0b18-4ed8-ad18-3d02f5df63ce}" FolderPath="Properties\">
+      <Declaration><![CDATA[{attribute 'monitoring' := 'call'}
+PROPERTY FirstMoverOtcid : OTCID]]></Declaration>
+      <Get Name="Get" Id="{3fa19681-e92c-4745-9369-bc5aac37c315}">
+        <Declaration><![CDATA[VAR
+END_VAR
+]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[FirstMoverOtcid := _FirstMoverOtcid;]]></ST>
+        </Implementation>
+      </Get>
+      <Set Name="Set" Id="{851369b4-665e-4e1c-8d43-fa1c04fab3bc}">
+        <Declaration><![CDATA[VAR
+END_VAR
+]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[_FirstMoverOtcid := FirstMoverOtcid;]]></ST>
+        </Implementation>
+      </Set>
+    </Property>
+    <Method Name="GetOffsetFromMoverIndex" Id="{ca496dcf-3ca7-4a57-819a-92db1aa60638}" FolderPath="Methods\">
+      <Declaration><![CDATA[METHOD GetOffsetFromMoverIndex : LREAL
+VAR_INPUT
+	MoverIndex : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT ValidateIndex(MoverIndex) THEN
+	RETURN;
+END_IF
+
+GetOffsetFromMoverIndex := _PositionCorrections[MoverIndex];]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Initialize" Id="{1c665038-bced-406a-8feb-ccd5227c3d32}" FolderPath="I_Initializable\">
+      <Declaration><![CDATA[METHOD Initialize : BOOL
+VAR_INPUT
+	XtsXpu : I_TcIoXtsProcessingUnit;
+END_VAR
+
+VAR
+	i		  : UDINT;
+	lastOtcid : OTCID;
+	offset	  : UDINT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF XtsXpu = 0 OR InvalidId THEN
+	RETURN;
+END_IF
+
+//Grab mover 1's OTCID for offset calculation. Mover 1 has the highest OTCID; each following mover is 16#10 lower.
+_FirstMoverOtcid := XtsXpu.P_MoverOids[1];
+
+//Check mover otcids are consecutive in DESCENDING order by ensuring each TcCOM object OTCID is 16#10 below the previous one.
+//16#10 is the default gap when generating from Xts Configurator (e.g. Mover 1 = 16#010100D0, Mover 2 = 16#010100C0, ...).
+lastOtcid := _FirstMoverOtcid;
+FOR i := 2 TO MoverCount DO
+	offset := lastOtcid - XtsXpu.P_MoverOids[i]; //unsigned: an ascending/non-consecutive id yields a value <> 16#10
+	IF offset <> 16#10 THEN
+		//Log invalid/non consecutive OTCIDs, fail out.
+		//To fix, delete all your movers in TcCOM objects and NC Axes generated. Then go through the Xts configurator to regenerate the mover objects
+		InvalidId := TRUE;
+		RETURN;
+	END_IF
+	lastOtcid := XtsXpu.P_MoverOids[i];
+END_FOR
+
+_Initialized := TRUE;
+Initialize	 := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Initialized" Id="{569661f2-a12c-4786-ac60-2fae06fdbf49}" FolderPath="I_Initializable\">
+      <Declaration><![CDATA[PROPERTY Initialized : BOOL]]></Declaration>
+      <Get Name="Get" Id="{b84a3182-c2c5-4b8c-804f-71cfc23e38c7}">
+        <Declaration><![CDATA[VAR
+END_VAR
+]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Initialized := _Initialized;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="SetOffsetFromMoverIndex" Id="{8cad0cc1-867c-484f-90c8-62365ffffd0d}" FolderPath="Methods\">
+      <Declaration><![CDATA[METHOD SetOffsetFromMoverIndex
+VAR_INPUT
+	MoverIndex : UDINT;
+	NewOffset  : LREAL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT ValidateIndex(MoverIndex) THEN
+	RETURN;
+END_IF
+
+_PositionCorrections[MoverIndex] := NewOffset;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="ValidateIndex" Id="{98e7d9d8-1248-4521-a864-7e5c8f2af57b}" FolderPath="Internal\">
+      <Declaration><![CDATA[METHOD INTERNAL ValidateIndex : BOOL
+VAR_INPUT
+	MoverIndex : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF MoverIndex < 1 OR MoverIndex > MoverCount THEN
+	RETURN;
+END_IF
+ValidateIndex := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

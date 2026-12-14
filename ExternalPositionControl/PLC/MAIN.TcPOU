@@ -9,9 +9,10 @@ VAR
 	XtsEnvironment : FB_TcIoXtsEnvironment;
 
 	//External Position and Force Funciton blocks
-	ExternalEncoder : ExternalEncoderCalc;
+	ExternalEncoder : ExternalEncoderCalc<5>;
 	ExternalForce	: ExternalForceCalc;
 
+	
 	// Testing
 	CaGroup		  : AXES_GROUP_REF;
 	MoverAxis	  : AXIS_REF;
@@ -23,12 +24,18 @@ VAR
 	MoverPosition : ST_PositionInfo;
 	readTrack	  : MC_ReadTrackPositions;
 
+
 END_VAR]]></Declaration>
     <Implementation>
       <ST><![CDATA[CASE State OF
 	0:
 		XtsEnvironment.Init(TRUE);
 		IF XtsEnvironment.P_IsInitialized THEN
+			NextMinorStep(State);
+		END_IF
+
+	1:
+		IF ExternalEncoder.Initialize(XtsEnvironment.XpuTcIo(1)) THEN
 			NextStep(State);
 		END_IF
 
