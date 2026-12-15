@@ -490,3 +490,5 @@ FodyWeavers.xsd
 
 # Generated XTS layout drawings (python Documentation/scripts/xts_layout)
 Documentation/generated/
+
+.claude/worktrees/
