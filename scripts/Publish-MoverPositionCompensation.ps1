@@ -204,7 +204,7 @@ function Export-PlcOpenXml([string]$Target) {
         $sysMan = $tcProject.Object
         $plc = $sysMan.LookupTreeItem($PlcTreePath)
 
-        if (Test-Path -LiteralPath $Target) { Remove-Item -LiteralPath $Target -Force }
+        if (Test-Path -LiteralPath $Target) { Remove-Item -LiteralPath $Target -Force -WhatIf:$false }
         Write-Host "Exporting $PouSelection -> $Target"
         $plc.PlcOpenExport2($Target, $PouSelection, $true)
     }
@@ -241,7 +241,8 @@ Write-Host "$($info.Title) version $Version (tag $tag)"
 # Check everything about the release before spending a minute in XAE.
 $commit = if ($Release) { Assert-ReleasePreconditions $tag } else { $null }
 
-New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
+# -WhatIf only previews the GitHub release; the export itself always runs.
+New-Item -ItemType Directory -Force -Path $OutputDirectory -WhatIf:$false | Out-Null
 $xmlFile = Join-Path (Resolve-Path $OutputDirectory) "$($PouName)_$tag.xml"
 
 # Opening and building in XAE rewrites tracked project files (TMC hash,
