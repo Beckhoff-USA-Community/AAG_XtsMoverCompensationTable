@@ -40,7 +40,7 @@ This repository is a collection of projects dedicated to Proof-Of-Concept work f
    XtsEnvironment.ParameterSet(1).Encoder.SetExternalPositionInterface(0);                     // off
    ```
 
-`PLC/MAIN.TcPOU` in this repository shows the full sequence.
+[`ExternalPositionControl/PLC/MAIN.TcPOU`](ExternalPositionControl/PLC/MAIN.TcPOU) in this repository shows the full sequence.
 
 ## Releasing
 
