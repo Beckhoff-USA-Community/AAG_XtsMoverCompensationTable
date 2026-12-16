@@ -1,6 +1,6 @@
 # About This Repository
 
-This repository is a collection of projects dedicated to Proof-Of-Concept work for .......
+This is a sample implementation of utilizing the `I_XtsExternalPosition` interface to create a compensation lookup table. This can be used in situations where an application needs to account for tooling tolerances on a per mover basis.
 
 ## Tested with
 
